@@ -401,13 +401,38 @@ function updateRadioPostCount(ta) {
   el.classList.toggle("over", n > f.max);
 }
 function radioCopyText(text, btn) {
-  const done = () => { const o = btn.textContent; btn.textContent = "コピーしました"; setTimeout(() => { btn.textContent = o; }, 1500); };
+  const done = () => { const o = btn.dataset.orig || btn.textContent; btn.dataset.orig = o; btn.textContent = "コピーしました"; setTimeout(() => { btn.textContent = o; }, 1500); };
+  // 最後の手段：全文を選択済みで表示する（長押し→「コピー」で取れる）
+  const manual = () => {
+    const old = document.getElementById("radioCopyManual"); if (old) old.remove();
+    const wrap = document.createElement("div");
+    wrap.id = "radioCopyManual";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+    const card = document.createElement("div");
+    card.style.cssText = "background:#fff;color:#222;border-radius:12px;padding:14px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;gap:8px";
+    const msg = document.createElement("div");
+    msg.textContent = "自動でコピーできませんでした。下の文字を長押し（またはすべて選択）して、コピーしてください。";
+    msg.style.cssText = "font-size:14px";
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.readOnly = false; ta.style.cssText = "width:100%;height:50vh;font-size:16px;box-sizing:border-box";
+    const close = document.createElement("button");
+    close.type = "button"; close.textContent = "閉じる"; close.className = "radio-btn";
+    close.onclick = () => wrap.remove();
+    card.append(msg, ta, close); wrap.appendChild(card); document.body.appendChild(wrap);
+    ta.focus(); ta.setSelectionRange(0, ta.value.length);
+  };
   const fallback = () => {
     const ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done(); } catch (e) { alert("コピーできませんでした。文字を選んでコピーしてください。"); }
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch (e) { ok = false; }
     document.body.removeChild(ta);
+    if (ok) done(); else manual();
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
   else fallback();
