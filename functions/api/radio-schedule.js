@@ -6,8 +6,8 @@
 // 台本・カバー画像とは別キー（それらの保存や更新番号に影響しない）。
 //
 //   GET  /api/radio-schedule                                → { schedule: {...} }
-//   POST /api/radio-schedule {cardId, date?, reserved?, rerecord?} → 指定した項目だけ更新（省略した項目はそのまま）
-//        date: "YYYY-MM-DD"（空文字 "" で予定日を消す）／ reserved: true / false／ rerecord: true / false
+//   POST /api/radio-schedule {cardId, date?, reserved?, rerecord?, noRepost?} → 指定した項目だけ更新（省略した項目はそのまま）
+//        date: "YYYY-MM-DD"（空文字 "" で予定日を消す）／ reserved: true / false／ rerecord: true / false／ noRepost: true / false（「再投稿不要」＝撮り直し・再配信しなくてよい印）
 //
 // 旧「配信日」(KV "radio-published")の記録は、このキーが無い最初の読み込み時に
 // 「配信予定日＝その日付、予約済み＝true」として一度だけ移す（旧キーはそのまま残す）。
@@ -60,11 +60,12 @@ export async function onRequestPost(context) {
     const cardId = String((body && body.cardId) || "");
     if (!ID_RE.test(cardId)) return json({ ok: false, error: "invalid cardId" }, 400);
     const data = await load(env);
-    const cur = data[cardId] || { date: "", reserved: false, rerecord: false };
+    const cur = data[cardId] || { date: "", reserved: false, rerecord: false, noRepost: false };
     let date = cur.date || "";
     let reserved = !!cur.reserved;
     let rerecord = !!cur.rerecord;
     let rerecordDate = cur.rerecordDate || "";
+    let noRepost = !!cur.noRepost;
     if (body.date !== undefined) {
       const d = body.date == null ? "" : String(body.date);
       if (d !== "" && !validDate(d)) return json({ ok: false, error: "invalid date (YYYY-MM-DD)" }, 400);
@@ -77,8 +78,9 @@ export async function onRequestPost(context) {
       if (!now) rerecordDate = "";
       rerecord = now;
     }
-    if (!date && !reserved && !rerecord) delete data[cardId];
-    else data[cardId] = { date, reserved, rerecord, rerecordDate: rerecord ? rerecordDate : "", updatedAt: new Date().toISOString() };
+    if (body.noRepost !== undefined) noRepost = body.noRepost === true;
+    if (!date && !reserved && !rerecord && !noRepost) delete data[cardId];
+    else data[cardId] = { date, reserved, rerecord, rerecordDate: rerecord ? rerecordDate : "", noRepost, updatedAt: new Date().toISOString() };
     await env.TAROT_KV.put(KEY, JSON.stringify(data));
     return json({ ok: true, schedule: data });
   } catch (err) {
