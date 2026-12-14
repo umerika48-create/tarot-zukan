@@ -6,8 +6,8 @@
 // 台本・カバー画像とは別キー（それらの保存や更新番号に影響しない）。
 //
 //   GET  /api/radio-schedule                                → { schedule: {...} }
-//   POST /api/radio-schedule {cardId, date?, reserved?, rerecord?, noRepost?} → 指定した項目だけ更新（省略した項目はそのまま）
-//        date: "YYYY-MM-DD"（空文字 "" で予定日を消す）／ reserved: true / false／ rerecord: true / false／ noRepost: true / false（「再投稿不要」＝撮り直し・再配信しなくてよい印）
+//   POST /api/radio-schedule {cardId, date?, reserved?, rerecord?, rerecordDone?, noRepost?} → 指定した項目だけ更新（省略した項目はそのまま）
+//        date: "YYYY-MM-DD"（空文字 "" で予定日を消す）／ reserved: true / false／ rerecord: true / false（画面の名前は「撮り直し」）／ rerecordDone: true / false（「再収録完了」。rerecord とは同時に true にならず、片方をtrueにするともう片方はfalseになる）／ noRepost: true / false（「再投稿不要」＝撮り直し・再配信しなくてよい印）
 //
 // 旧「配信日」(KV "radio-published")の記録は、このキーが無い最初の読み込み時に
 // 「配信予定日＝その日付、予約済み＝true」として一度だけ移す（旧キーはそのまま残す）。
@@ -64,6 +64,7 @@ export async function onRequestPost(context) {
     let date = cur.date || "";
     let reserved = !!cur.reserved;
     let rerecord = !!cur.rerecord;
+    let rerecordDone = !!cur.rerecordDone;
     let rerecordDate = cur.rerecordDate || "";
     let noRepost = !!cur.noRepost;
     if (body.date !== undefined) {
@@ -72,15 +73,22 @@ export async function onRequestPost(context) {
       date = d;
     }
     if (body.reserved !== undefined) reserved = body.reserved === true;
+    const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // チェックした日（JST）
     if (body.rerecord !== undefined) {
       const now = body.rerecord === true;
-      if (now && !rerecord) rerecordDate = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // チェックした日（JST）
-      if (!now) rerecordDate = "";
+      if (now && !rerecord) { rerecordDate = today(); rerecordDone = false; } // 「撮り直し」と「再収録完了」は同時に付かない
+      if (!now && !rerecordDone) rerecordDate = "";
       rerecord = now;
     }
+    if (body.rerecordDone !== undefined) {
+      const now = body.rerecordDone === true;
+      if (now && !rerecordDone) { rerecordDate = today(); rerecord = false; }
+      if (!now && !rerecord) rerecordDate = "";
+      rerecordDone = now;
+    }
     if (body.noRepost !== undefined) noRepost = body.noRepost === true;
-    if (!date && !reserved && !rerecord && !noRepost) delete data[cardId];
-    else data[cardId] = { date, reserved, rerecord, rerecordDate: rerecord ? rerecordDate : "", noRepost, updatedAt: new Date().toISOString() };
+    if (!date && !reserved && !rerecord && !rerecordDone && !noRepost) delete data[cardId];
+    else data[cardId] = { date, reserved, rerecord, rerecordDone, rerecordDate: (rerecord || rerecordDone) ? rerecordDate : "", noRepost, updatedAt: new Date().toISOString() };
     await env.TAROT_KV.put(KEY, JSON.stringify(data));
     return json({ ok: true, schedule: data });
   } catch (err) {
