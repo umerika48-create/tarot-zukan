@@ -1025,6 +1025,7 @@ function getDictDeckArray() {
   if (currentDictDeck === "step_oracle") return STEP_ORACLE_CARDS;
   if (currentDictDeck === "answer_oracle") return ANSWER_ORACLE_CARDS;
   if (currentDictDeck === "root_oracle") return ROOT_ORACLE_CARDS;
+  if (currentDictDeck === "possibility_oracle") return POSSIBILITY_ORACLE_CARDS;
   return CARDS;
 }
 
@@ -1068,6 +1069,7 @@ function cardNumLabel(c) {
   if (c.deck === "heart_oracle") return "HEART ORACLE " + c.id.replace("h","").padStart(2,"0");
   if (c.deck === "step_oracle") return "STEP ORACLE " + c.id.replace("s","").padStart(2,"0");
   if (c.deck === "answer_oracle") return "ANSWER ORACLE " + c.id.replace("a","").padStart(2,"0");
+  if (c.deck === "possibility_oracle") return "可能性カード " + Number(c.id.slice(2)) + "%";
   if (c.deck === "root_oracle") return "ROOT ORACLE " + c.id.replace("rt","").padStart(2,"0");
   const prefix = c.deck === "marseille" ? "MARSEILLE " : "";
   if (c.arcana === "major") return prefix + "MAJOR " + String(c.number).padStart(2, "0");
@@ -1257,13 +1259,13 @@ function openModal(c) {
   resetAccordions();
   resetTapEdits();
 
-  if (c.deck === "lenormand" || c.deck === "rune" || c.deck === "heart_oracle" || c.deck === "step_oracle" || c.deck === "answer_oracle" || c.deck === "root_oracle") {
+  if (c.deck === "lenormand" || c.deck === "rune" || c.deck === "heart_oracle" || c.deck === "step_oracle" || c.deck === "answer_oracle" || c.deck === "root_oracle" || c.deck === "possibility_oracle") {
     document.getElementById("mEyebrow").textContent =
       c.deck === "lenormand" ? "ルノルマン" :
       c.deck === "rune" ? "ルーン（エルダー・フサルク）" :
       c.deck === "step_oracle" ? "Sakuraco Step Oracle" :
       c.deck === "answer_oracle" ? "Sakuraco Answer Oracle" :
-      c.deck === "root_oracle" ? "Sakuraco Root Oracle" : "Sakuraco Heart Oracle";
+      c.deck === "possibility_oracle" ? "Sakuraco 可能性カード" : c.deck === "root_oracle" ? "Sakuraco Root Oracle" : "Sakuraco Heart Oracle";
     document.getElementById("mCatchWrap").style.display = "none";
     closeAllPopups();
     document.getElementById("mTagRow").style.display = "flex";
@@ -1271,11 +1273,11 @@ function openModal(c) {
     document.getElementById("mDiamondTag").style.display = "inline-block";
     document.getElementById("mConnTag").style.display = "inline-block";
     setupDiamondAndContext(c);
-    document.getElementById("mUpLabel").textContent = "意味";
+    document.getElementById("mUpLabel").textContent = c.deck === "possibility_oracle" ? "何でも版" : "意味";
     document.getElementById("mUp").textContent = getFieldOverride(c, "meaning");
     document.getElementById("mRvSec").style.display = "none";
     document.getElementById("mLoveSec").style.display = "block";
-    document.getElementById("mLoveLabel").textContent = c.deck === "step_oracle" ? "後押しのひとこと" : c.deck === "heart_oracle" ? "今のアプローチ" : c.deck === "answer_oracle" ? "見極めのひとこと" : c.deck === "root_oracle" ? "自分への問いかけ" : "恋愛での視点";
+    document.getElementById("mLoveLabel").textContent = c.deck === "possibility_oracle" ? "恋愛版" : c.deck === "step_oracle" ? "後押しのひとこと" : c.deck === "heart_oracle" ? "今のアプローチ" : c.deck === "answer_oracle" ? "見極めのひとこと" : c.deck === "root_oracle" ? "自分への問いかけ" : "恋愛での視点";
     document.getElementById("mLove").textContent = getFieldOverride(c, "love");
     document.getElementById("mWorkSec").style.display = "none";
     modalBackdrop.classList.remove("hidden");
@@ -1592,7 +1594,7 @@ function resetTapEdits() {
     document.getElementById(pId).style.display = "";
   });
 }
-const SIMPLE_DECKS = ["lenormand", "rune", "heart_oracle", "step_oracle", "answer_oracle", "root_oracle"];
+const SIMPLE_DECKS = ["lenormand", "rune", "heart_oracle", "step_oracle", "answer_oracle", "root_oracle", "possibility_oracle"];
 setupTapEdit("mSituationText", "situationEditArea", "situationEditTextarea", "situationEditSaveBtn", "situationEditCancelBtn", "situationEditSaved", "current_situation");
 setupTapEdit("mPlaceText", "placeEditArea", "placeEditTextarea", "placeEditSaveBtn", "placeEditCancelBtn", "placeEditSaved", "place");
 setupTapEdit("mStoryText", "storyEditArea", "storyEditTextarea", "storyEditSaveBtn", "storyEditCancelBtn", "storyEditSaved", "story");
@@ -2144,7 +2146,7 @@ document.querySelectorAll("#deckRow .chip").forEach(chip => {
     currentDeck = chip.dataset.deck;
 
     const timingChip = document.querySelector('#drawModeRow .chip[data-mode="timing"]');
-    if (currentDeck === "lenormand" || currentDeck === "rune" || currentDeck === "marseille" || currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle") {
+    if (currentDeck === "lenormand" || currentDeck === "rune" || currentDeck === "marseille" || currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle" || currentDeck === "possibility_oracle") {
       timingChip.style.display = "none";
       if (drawMode === "timing") {
         drawMode = "reading";
@@ -2157,7 +2159,7 @@ document.querySelectorAll("#deckRow .chip").forEach(chip => {
         currentDeck === "heart_oracle" ? "今日のあなたへの1枚（Heart Oracle）" :
         currentDeck === "step_oracle" ? "今日のあなたへの1枚（Step Oracle）" :
         currentDeck === "answer_oracle" ? "今日のあなたへの1枚（Answer Oracle）" :
-        currentDeck === "root_oracle" ? "今日のあなたへの1枚（Root Oracle）" : "今日のあなたへの1枚（ルーン）";
+        currentDeck === "possibility_oracle" ? "今日のあなたへの1枚（可能性カード）" : currentDeck === "root_oracle" ? "今日のあなたへの1枚（Root Oracle）" : "今日のあなたへの1枚（ルーン）";
       document.getElementById("drawSub").textContent = "静かに一呼吸してから、カードをタップしてください。";
     } else {
       timingChip.style.display = "inline-block";
@@ -2204,8 +2206,8 @@ document.getElementById("deckBack").addEventListener("click", function () {
 
     const rc = document.getElementById("resultCard");
 
-    if (currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle") {
-      const source = currentDeck === "heart_oracle" ? HEART_ORACLE_CARDS : currentDeck === "step_oracle" ? STEP_ORACLE_CARDS : currentDeck === "root_oracle" ? ROOT_ORACLE_CARDS : ANSWER_ORACLE_CARDS;
+    if (currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle" || currentDeck === "possibility_oracle") {
+      const source = currentDeck === "heart_oracle" ? HEART_ORACLE_CARDS : currentDeck === "step_oracle" ? STEP_ORACLE_CARDS : currentDeck === "root_oracle" ? ROOT_ORACLE_CARDS : currentDeck === "possibility_oracle" ? POSSIBILITY_ORACLE_CARDS : ANSWER_ORACLE_CARDS;
       drawnCard = source[Math.floor(Math.random() * source.length)];
       drawnReversed = false;
 
@@ -2215,15 +2217,15 @@ document.getElementById("deckBack").addEventListener("click", function () {
       document.getElementById("resultOrient").textContent = "";
       document.getElementById("resultOrient").className = "result-orient up";
 
-      document.getElementById("rEyebrow").textContent = currentDeck === "heart_oracle" ? "Sakuraco Heart Oracle" : currentDeck === "step_oracle" ? "Sakuraco Step Oracle" : currentDeck === "root_oracle" ? "Sakuraco Root Oracle" : "Sakuraco Answer Oracle";
+      document.getElementById("rEyebrow").textContent = currentDeck === "possibility_oracle" ? "Sakuraco 可能性カード" : currentDeck === "heart_oracle" ? "Sakuraco Heart Oracle" : currentDeck === "step_oracle" ? "Sakuraco Step Oracle" : currentDeck === "root_oracle" ? "Sakuraco Root Oracle" : "Sakuraco Answer Oracle";
       document.getElementById("rTitle").textContent = drawnCard.name_jp;
       document.getElementById("rMeaningSec").style.display = "block";
       document.getElementById("rLoveSec").style.display = "block";
-      document.getElementById("rLoveLabel").textContent = currentDeck === "step_oracle" ? "後押しのひとこと" : currentDeck === "heart_oracle" ? "今のアプローチ" : currentDeck === "answer_oracle" ? "見極めのひとこと" : currentDeck === "root_oracle" ? "自分への問いかけ" : "恋愛での視点";
+      document.getElementById("rLoveLabel").textContent = currentDeck === "possibility_oracle" ? "恋愛版" : currentDeck === "step_oracle" ? "後押しのひとこと" : currentDeck === "heart_oracle" ? "今のアプローチ" : currentDeck === "answer_oracle" ? "見極めのひとこと" : currentDeck === "root_oracle" ? "自分への問いかけ" : "恋愛での視点";
       const hasTiming = currentDeck === "heart_oracle";
       document.getElementById("rTimingTermSec").style.display = hasTiming ? "block" : "none";
       document.getElementById("rTimingFeatureSec").style.display = hasTiming ? "block" : "none";
-      document.getElementById("rMeaningLabel").textContent = "意味";
+      document.getElementById("rMeaningLabel").textContent = currentDeck === "possibility_oracle" ? "何でも版" : "意味";
       document.getElementById("rMeaning").textContent = drawnCard.meaning;
       document.getElementById("rLove").textContent = drawnCard.love;
       if (hasTiming) {
@@ -2252,7 +2254,7 @@ document.getElementById("deckBack").addEventListener("click", function () {
       document.getElementById("rLoveSec").style.display = "block";
       document.getElementById("rTimingTermSec").style.display = "none";
       document.getElementById("rTimingFeatureSec").style.display = "none";
-      document.getElementById("rMeaningLabel").textContent = "意味";
+      document.getElementById("rMeaningLabel").textContent = currentDeck === "possibility_oracle" ? "何でも版" : "意味";
       document.getElementById("rMeaning").textContent = drawnCard.meaning;
       document.getElementById("rLove").textContent = drawnCard.love;
       document.getElementById("resultDetail").style.display = "block";
@@ -2362,6 +2364,7 @@ function findCard(id, deck) {
   if (deck === "step_oracle") return STEP_ORACLE_CARDS.find(c => c.id === id);
   if (deck === "answer_oracle") return ANSWER_ORACLE_CARDS.find(c => c.id === id);
   if (deck === "root_oracle") return ROOT_ORACLE_CARDS.find(c => c.id === id);
+  if (deck === "possibility_oracle") return POSSIBILITY_ORACLE_CARDS.find(c => c.id === id);
   return CARDS.find(c => c.id === id);
 }
 
@@ -2430,6 +2433,7 @@ function spreadDeckArray(deck) {
   if (deck === "step_oracle") return STEP_ORACLE_CARDS;
   if (deck === "answer_oracle") return ANSWER_ORACLE_CARDS;
   if (deck === "root_oracle") return ROOT_ORACLE_CARDS;
+  if (deck === "possibility_oracle") return POSSIBILITY_ORACLE_CARDS;
   return CARDS;
 }
 function spreadCardMeaning(card) {
@@ -2758,7 +2762,7 @@ function drawOneFrom(deck) {
   const arr = spreadDeckArray(deck);
   return arr[Math.floor(Math.random() * arr.length)];
 }
-const DECK_LABEL = { tarot: "タロット（RWS）", marseille: "タロット（マルセイユ）", lenormand: "ルノルマン", rune: "ルーン", heart_oracle: "Heart Oracle", step_oracle: "Step Oracle", answer_oracle: "Answer Oracle", root_oracle: "Root Oracle" };
+const DECK_LABEL = { tarot: "タロット（RWS）", marseille: "タロット（マルセイユ）", lenormand: "ルノルマン", rune: "ルーン", heart_oracle: "Heart Oracle", step_oracle: "Step Oracle", answer_oracle: "Answer Oracle", root_oracle: "Root Oracle", possibility_oracle: "可能性カード" };
 
 function renderComboCard(deck, card) {
   const wrap = document.createElement("div");
@@ -4032,4 +4036,32 @@ if (ZUKAN_IS_OFFLINE_FILE) {
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   });
   update();
+})();
+
+// ---------- 可能性カード：恋愛版／何でも版の切り替え ----------
+(function () {
+  let mode = "love";
+  function setup(containerId, genId, loveId, isActive) {
+    const gen = document.getElementById(genId), love = document.getElementById(loveId);
+    const row = document.createElement("div");
+    row.className = "chiprow";
+    row.style.cssText = "display:none; justify-content:center; margin:10px 0;";
+    row.innerHTML = '<div class="chip" data-kp="love">恋愛版</div><div class="chip" data-kp="gen">何でも版</div>';
+    gen.parentNode.insertBefore(row, gen);
+    function apply() {
+      const on = isActive();
+      row.style.display = on ? "flex" : "none";
+      row.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.kp === mode));
+      gen.classList.toggle("kp-hide", on && mode !== "gen");
+      love.classList.toggle("kp-hide", on && mode !== "love");
+      if (on) { gen.classList.add("open"); love.classList.add("open"); }
+    }
+    row.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { mode = c.dataset.kp; apply(); }));
+    new MutationObserver(apply).observe(document.getElementById(containerId), { subtree: true, childList: true, characterData: true });
+  }
+  const style = document.createElement("style");
+  style.textContent = ".kp-hide{display:none !important;}";
+  document.head.appendChild(style);
+  setup("modalBackdrop", "mUpSec", "mLoveSec", () => document.getElementById("mEyebrow").textContent === "Sakuraco 可能性カード");
+  setup("resultDetail", "rMeaningSec", "rLoveSec", () => document.getElementById("rEyebrow").textContent === "Sakuraco 可能性カード");
 })();
