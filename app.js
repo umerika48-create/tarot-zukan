@@ -2721,9 +2721,13 @@ function getComboDecks() {
 
 function renderComboDeckStage() {
   document.getElementById("comboBoard").innerHTML = "";
+  showComboMessage("");
   const decks = getComboDecks();
   const stage = document.getElementById("comboDeckStage");
   stage.innerHTML = "";
+  // デッキや枚数を変えたら、そのまま引き直せる状態に戻す
+  stage.style.display = "flex";
+  stage.dataset.drawn = "";
   decks.forEach((deck, i) => {
     const slot = document.createElement("div");
     slot.className = "combo-deck-slot";
@@ -2807,6 +2811,12 @@ function renderComboCard(deck, card) {
   return wrap;
 }
 
+function showComboMessage(text) {
+  const box = document.getElementById("comboMessage");
+  box.style.display = text ? "block" : "none";
+  document.getElementById("comboMessageText").textContent = text;
+}
+
 function drawComboDecks() {
   const stage = document.getElementById("comboDeckStage");
   if (stage.dataset.drawn) return;
@@ -2827,22 +2837,19 @@ function drawComboDecks() {
 
   stage.querySelectorAll(".deck-back").forEach(b => b.classList.add("shuffling"));
 
+  const back = stage.querySelector(".deck-back");
   setTimeout(() => {
+    if (!back.isConnected) return;
     stage.style.display = "none";
     const board = document.getElementById("comboBoard");
     board.innerHTML = "";
-    decks.forEach(deck => {
-      const card = drawOneFrom(deck);
-      board.appendChild(renderComboCard(deck, card));
-    });
+    const cards = decks.map(deck => drawOneFrom(deck));
+    cards.forEach((card, i) => board.appendChild(renderComboCard(decks[i], card)));
+    showComboMessage(buildComboMessage(decks, cards));
   }, 900);
 }
 
 document.getElementById("comboResetBtn").addEventListener("click", () => {
-  document.getElementById("comboBoard").innerHTML = "";
-  const stage = document.getElementById("comboDeckStage");
-  stage.style.display = "flex";
-  stage.dataset.drawn = "";
   renderComboDeckStage();
 });
 

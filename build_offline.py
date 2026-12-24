@@ -48,7 +48,7 @@ JS_FILES = [
     ("root_oracle_cards.js", "ROOT_ORACLE_CARDS"),
     ("possibility_oracle_cards.js", "POSSIBILITY_ORACLE_CARDS"),
 ]
-NON_DATA_JS_FILES = ["spreads.js", "courses.js", "timing.js", "app.js"]
+NON_DATA_JS_FILES = ["spreads.js", "courses.js", "timing.js", "combo_messages.js", "app.js"]
 
 IMG_PATH_RE = re.compile(r'"img":\s*"([^"]+\.(?:jpg|jpeg|png))"')
 
