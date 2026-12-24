@@ -299,3 +299,31 @@ function buildComboMessage(decks, cards) {
   const actions = parts.slice(1).map(p => p[1]).filter((a, i, all) => all.indexOf(a) === i);
   return parts[0][0] + "今は、" + actions.join("、") + "みましょう。";
 }
+
+// ---------- 時期読み（ルノルマン＋タロットの2枚） ----------
+// 時期の言葉を早い順に並べるための目安（画面には出さない）。
+// ここに無い言葉（相手次第・不明瞭・ひと区切り など）は「期間を示さない」扱い。
+const TIMING_RANK = {"数日以内": 3, "数日": 3, "突然・数日": 3, "数日・不安定": 4, "数日〜1週間": 5, "突然": 5, "かなり近い": 7, "急展開・予想外": 7, "数日〜2週間": 8, "近い・数日〜2週間": 9, "かなり早い": 10, "近い・重要な転機": 10, "近い・数日〜数週間": 12, "近い": 14, "2〜3週間": 17, "早め": 20, "繰り返し・数週間": 21, "慎重に・数週間": 22, "じわじわ・数週間": 23, "1ヶ月前後": 30, "早い・数週間〜数ヶ月": 40, "1〜2ヶ月": 45, "数週間〜3ヶ月": 50, "数週間〜数ヶ月": 55, "2ヶ月前後": 60, "1〜3ヶ月": 61, "3ヶ月前後": 90, "数ヶ月": 100, "継続的・数ヶ月": 110, "4ヶ月前後": 120, "2〜6ヶ月": 121, "中長期・数ヶ月": 130, "5ヶ月前後": 150, "3〜6ヶ月以上": 151, "ゆっくり": 160, "6ヶ月前後": 180, "ゆっくり・数ヶ月〜半年以上": 185, "中長期": 200, "8ヶ月前後": 240, "半年〜長期": 260, "遅め": 270, "遅延": 300, "長期・停滞気味": 310, "長期・足止め": 320, "長期・安定": 330, "長期的・安定志向": 340};
+
+// カード1枚の「時期の言葉」と「特徴」
+function comboTimingOf(deck, card) {
+  if (deck === "lenormand") return { term: card.timing_term, feature: card.timing_feature };
+  const t = getTiming(card);
+  // コートカードは、期間が feature 側に書かれている
+  return t.type === "court" ? { term: t.feature, feature: t.term } : { term: t.term, feature: t.feature };
+}
+
+// 2枚の時期を幅でまとめた一言
+function buildComboTimingMessage(decks, cards) {
+  const terms = cards.map((c, i) => comboTimingOf(decks[i], c).term);
+  const ranked = terms.filter(t => TIMING_RANK[t]).sort((a, b) => TIMING_RANK[a] - TIMING_RANK[b]);
+  if (ranked.length === 2) {
+    return ranked[0] === ranked[1] ? "2枚とも「" + ranked[0] + "」を示しています。"
+      : "早ければ「" + ranked[0] + "」、遅ければ「" + ranked[1] + "」。";
+  }
+  if (ranked.length === 1) {
+    const other = terms.find(t => !TIMING_RANK[t]);
+    return "目安は「" + ranked[0] + "」。もう1枚は「" + other + "」で、はっきりした期間は出ていません。";
+  }
+  return "今は期間を決めにくい組み合わせです（「" + terms[0] + "」「" + terms[1] + "」）。";
+}

@@ -2706,8 +2706,13 @@ spreadDetailBackdrop.addEventListener("click", (e) => { if (e.target === spreadD
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") spreadDetailBackdrop.classList.add("hidden"); });
 
 // ---------- 組み合わせ引き ----------
+function isComboTiming() {
+  return document.querySelector("#comboModeRow .chip.active").dataset.combo === "timing";
+}
+
 function getComboDecks() {
   const mode = document.querySelector("#comboModeRow .chip.active").dataset.combo;
+  if (mode === "timing") return ["lenormand", "tarot"];
   if (mode === "three") {
     const deckX = document.querySelector("#comboDeckXRow .chip.active").dataset.deck;
     const deckY = document.querySelector("#comboDeckYRow .chip.active").dataset.deck;
@@ -2750,6 +2755,9 @@ document.querySelectorAll("#comboModeRow .chip").forEach(chip => {
     chip.classList.add("active");
     document.getElementById("comboThreePicker").style.display = chip.dataset.combo === "three" ? "block" : "none";
     document.getElementById("comboTwoPicker").style.display = chip.dataset.combo === "two" ? "block" : "none";
+    const timing = chip.dataset.combo === "timing";
+    document.getElementById("comboLead").textContent = timing ? "動き出す時期を読む2枚" : "今日のあなたへのメッセージ";
+    document.getElementById("comboSub").textContent = timing ? "「これはいつ頃動く？」と思いながら、カードをタップしてください。" : "静かに一呼吸してから、カードをタップしてください。";
     renderComboDeckStage();
   });
 });
@@ -2805,15 +2813,24 @@ function renderComboCard(deck, card) {
 
   const meaningEl = document.createElement("div");
   meaningEl.style.cssText = "font-size:13px; line-height:1.7; color:var(--text-dim); max-width:170px; margin-top:8px; text-align:left;";
-  meaningEl.textContent = spreadCardMeaning(card);
+  if (isComboTiming()) {
+    const t = comboTimingOf(deck, card);
+    meaningEl.style.whiteSpace = "pre-line";
+    meaningEl.textContent = "時期：" + t.term + "\n" + t.feature;
+  } else {
+    meaningEl.textContent = spreadCardMeaning(card);
+  }
   wrap.appendChild(meaningEl);
 
   return wrap;
 }
 
-function showComboMessage(text) {
+function showComboMessage(text, title) {
+  if (title) document.getElementById("comboMessageTitle").textContent = title;
   const box = document.getElementById("comboMessage");
   box.style.display = text ? "block" : "none";
+  // 総合メッセージは閉じた状態で出す（タップで開く）。時期の目安は開いたまま出す
+  box.open = title === "時期の目安";
   document.getElementById("comboMessageText").textContent = text;
 }
 
@@ -2822,18 +2839,7 @@ function drawComboDecks() {
   if (stage.dataset.drawn) return;
   stage.dataset.drawn = "1";
 
-  const mode = document.querySelector("#comboModeRow .chip.active").dataset.combo;
-  let decks;
-  if (mode === "three") {
-    const deckX = document.querySelector("#comboDeckXRow .chip.active").dataset.deck;
-    const deckY = document.querySelector("#comboDeckYRow .chip.active").dataset.deck;
-    const deckZ = document.querySelector("#comboDeckZRow .chip.active").dataset.deck;
-    decks = [deckX, deckY, deckZ];
-  } else {
-    const deckA = document.querySelector("#comboDeckARow .chip.active").dataset.deck;
-    const deckB = document.querySelector("#comboDeckBRow .chip.active").dataset.deck;
-    decks = [deckA, deckB];
-  }
+  const decks = getComboDecks();
 
   stage.querySelectorAll(".deck-back").forEach(b => b.classList.add("shuffling"));
 
@@ -2845,7 +2851,8 @@ function drawComboDecks() {
     board.innerHTML = "";
     const cards = decks.map(deck => drawOneFrom(deck));
     cards.forEach((card, i) => board.appendChild(renderComboCard(decks[i], card)));
-    showComboMessage(buildComboMessage(decks, cards));
+    if (isComboTiming()) showComboMessage(buildComboTimingMessage(decks, cards), "時期の目安");
+    else showComboMessage(buildComboMessage(decks, cards), "総合メッセージ");
   }, 900);
 }
 
