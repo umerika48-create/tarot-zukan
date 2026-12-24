@@ -2146,7 +2146,7 @@ document.querySelectorAll("#deckRow .chip").forEach(chip => {
     currentDeck = chip.dataset.deck;
 
     const timingChip = document.querySelector('#drawModeRow .chip[data-mode="timing"]');
-    if (currentDeck === "lenormand" || currentDeck === "rune" || currentDeck === "marseille" || currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle" || currentDeck === "possibility_oracle") {
+    if (currentDeck === "rune" || currentDeck === "marseille" || currentDeck === "heart_oracle" || currentDeck === "step_oracle" || currentDeck === "answer_oracle" || currentDeck === "root_oracle" || currentDeck === "possibility_oracle") {
       timingChip.style.display = "none";
       if (drawMode === "timing") {
         drawMode = "reading";
@@ -2154,7 +2154,6 @@ document.querySelectorAll("#deckRow .chip").forEach(chip => {
         document.querySelector('#drawModeRow .chip[data-mode="reading"]').classList.add("active");
       }
       document.getElementById("drawLead").textContent =
-        currentDeck === "lenormand" ? "今日のあなたへの1枚（ルノルマン）" :
         currentDeck === "marseille" ? "今日のあなたへの1枚（マルセイユ版）" :
         currentDeck === "heart_oracle" ? "今日のあなたへの1枚（Heart Oracle）" :
         currentDeck === "step_oracle" ? "今日のあなたへの1枚（Step Oracle）" :
@@ -2162,6 +2161,7 @@ document.querySelectorAll("#deckRow .chip").forEach(chip => {
         currentDeck === "possibility_oracle" ? "今日のあなたへの1枚（可能性カード）" : currentDeck === "root_oracle" ? "今日のあなたへの1枚（Root Oracle）" : "今日のあなたへの1枚（ルーン）";
       document.getElementById("drawSub").textContent = "静かに一呼吸してから、カードをタップしてください。";
     } else {
+      // タロット（RWS）とルノルマンは「時期を引く」が使える
       timingChip.style.display = "inline-block";
       document.getElementById("drawLead").textContent = drawMode === "timing" ? "動き出す時期を占う1枚" : "今日のあなたへの1枚";
       document.getElementById("drawSub").textContent = drawMode === "timing" ? "「これはいつ頃動く？」と思いながら、カードをタップしてください。" : "静かに一呼吸してから、カードをタップしてください。";
@@ -2252,9 +2252,16 @@ document.getElementById("deckBack").addEventListener("click", function () {
       document.getElementById("rTitle").textContent = drawnCard.name_jp;
       document.getElementById("rMeaningSec").style.display = "block";
       document.getElementById("rLoveSec").style.display = "block";
-      document.getElementById("rTimingTermSec").style.display = "none";
-      document.getElementById("rTimingFeatureSec").style.display = "none";
-      document.getElementById("rMeaningLabel").textContent = currentDeck === "possibility_oracle" ? "何でも版" : "意味";
+      const lenormandTiming = currentDeck === "lenormand" && drawMode === "timing";
+      document.getElementById("rMeaningSec").style.display = lenormandTiming ? "none" : "block";
+      document.getElementById("rLoveSec").style.display = lenormandTiming ? "none" : "block";
+      document.getElementById("rTimingTermSec").style.display = lenormandTiming ? "block" : "none";
+      document.getElementById("rTimingFeatureSec").style.display = lenormandTiming ? "block" : "none";
+      if (lenormandTiming) {
+        document.getElementById("rTimingTerm").textContent = drawnCard.timing_term;
+        document.getElementById("rTimingFeature").textContent = drawnCard.timing_feature + "／" + drawnCard.timing_place;
+      }
+      document.getElementById("rMeaningLabel").textContent = "意味";
       document.getElementById("rMeaning").textContent = drawnCard.meaning;
       document.getElementById("rLove").textContent = drawnCard.love;
       document.getElementById("resultDetail").style.display = "block";
@@ -2390,7 +2397,7 @@ function renderJournal() {
       <img src="${c.img}" class="${e.reversed ? 'reversed' : ''}" alt="${c.name_jp}">
       <div class="jentry-body">
         <div class="jentry-date">${dateStr}</div>
-        <div class="jentry-name">${e.name}${e.deck === 'lenormand' ? '<span class="jentry-orient">ルノルマン</span>' : (e.deck === 'rune' ? '<span class="jentry-orient">ルーン</span>' : (e.mode === 'timing' ? '<span class="jentry-orient">時期読み</span>' : `<span class="jentry-orient ${e.reversed ? 'rv' : ''}">${e.reversed ? '逆位置' : '正位置'}</span>`))}</div>
+        <div class="jentry-name">${e.name}${e.deck === 'lenormand' ? `<span class="jentry-orient">ルノルマン${e.mode === 'timing' ? '・時期読み' : ''}</span>` : (e.deck === 'rune' ? '<span class="jentry-orient">ルーン</span>' : (e.mode === 'timing' ? '<span class="jentry-orient">時期読み</span>' : `<span class="jentry-orient ${e.reversed ? 'rv' : ''}">${e.reversed ? '逆位置' : '正位置'}</span>`))}</div>
         ${e.note ? `<div class="jentry-note">${escapeHtml(e.note)}</div>` : ""}
       </div>
       <button class="jentry-del" title="削除" data-idx="${idx}" data-id="${e.id || ''}">&times;</button>`;
